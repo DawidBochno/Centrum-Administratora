@@ -10,6 +10,7 @@ import sys
 import threading
 
 from moduly import audyt_ad as ad
+from . import pola_ad
 
 WYNIKI = os.path.join(ad.APP_DIR, "OUTPUT", "Uzytkownicy")
 LIMIT = 200  # wiecej wynikow = za malo dokladna fraza
@@ -179,8 +180,8 @@ def gui(root):
     from tkinter import scrolledtext, ttk
 
     pad = dict(padx=6, pady=3)
-    v_dom = tk.StringVar(value=os.environ.get("USERDNSDOMAIN", "").lower())
-    v_login, v_haslo, v_fraza = tk.StringVar(), tk.StringVar(), tk.StringVar()
+    v_dom, v_login, v_haslo = pola_ad(root)
+    v_fraza = tk.StringVar()
     stan = {"wyniki": {}, "raport": None, "tryb": "konto", "nr": 0}
 
     f = ttk.Frame(root)

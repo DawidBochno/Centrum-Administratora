@@ -11,7 +11,7 @@ HTML = """<!doctype html>
 body{{font:14px "Segoe UI",Arial,sans-serif;margin:24px;color:#1d2330}}
 h1{{margin:0 0 4px}} h2{{margin:28px 0 6px;font-size:16px}} p{{margin:2px 0;color:#5a6275}}
 table{{border-collapse:collapse;width:100%}}
-th,td{{border:1px solid #c9ced9;padding:4px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}}
+th,td{{border:1px solid #c9ced9;padding:4px 8px;text-align:left;vertical-align:top;overflow-wrap:break-word}}
 th{{background:#24324a;color:#fff}}
 @media print{{@page{{size:A4 landscape;margin:10mm}} body{{margin:0;font-size:11px}}
 *{{-webkit-print-color-adjust:exact;print-color-adjust:exact}} thead{{display:table-header-group}}}}

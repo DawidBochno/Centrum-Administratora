@@ -25,6 +25,9 @@ Wszystkie moduły **tylko czytają** – niczego nie zmieniają w domenie ani na
 3. Uruchom raz **`install.bat`**. Na końcu musi pojawić się „WSZYSTKIE TESTY OK”.
 4. Program uruchamia się plikiem **`uruchom.bat`**.
 
+Domena jest wykrywana sama (z konta użytkownika albo komputera). Domenę, login i hasło wpisuje się
+raz – są wspólne dla zakładek AD. Na komputerze spoza domeny trzeba je podać ręcznie.
+
 Raporty trafiają do `OUTPUT\`, każdy moduł do własnego podfolderu.
 
 W każdej zakładce przycisk **Zapisz raport HTML…** zapisuje we wskazanym miejscu to, co widać w tabelach

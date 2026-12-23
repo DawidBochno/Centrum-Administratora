@@ -19,6 +19,7 @@ import socket
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from . import pola_ad
 
 if getattr(sys, "frozen", False):
     APP_DIR = os.path.dirname(sys.executable)
@@ -603,12 +604,10 @@ def gui(root):
     root.geometry("1150x700")
     pad = dict(padx=6, pady=3)
 
-    v_dom = tk.StringVar(value=os.environ.get("USERDNSDOMAIN", "").lower())
+    v_dom, v_login, v_haslo = pola_ad(root)
     v_ou = tk.StringVar()
     v_dni = tk.StringVar(value="90")
     v_dni_hasla = tk.StringVar(value="365")
-    v_login = tk.StringVar()
-    v_haslo = tk.StringVar()
     v_wyl = tk.BooleanVar(value=False)
     v_out = tk.StringVar(value=os.path.join(APP_DIR, "OUTPUT", "Audyt AD"))
     v_szukaj = tk.StringVar()
