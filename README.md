@@ -12,6 +12,8 @@ Wszystkie moduły **tylko czytają** – niczego nie zmieniają w domenie ani na
 | **Audyt AD** | przegląd domeny: nieaktywne i zablokowane konta, wygasające hasła, uprzywilejowani, ryzyka, komputery | [audyt-ad.md](docs/audyt-ad.md), [instrukcja](docs/INSTRUKCJA-audyt-AD.md) |
 | **Kondycja AD** | każdy kontroler domeny (DNS, porty, LDAP, zegar, SYSVOL/NETLOGON) i replikacja | [niżej](#kondycja-ad) |
 | **Użytkownicy** | karta konta (stan, blokada, ważność hasła, grupy) i członkowie grupy | [niżej](#użytkownicy) |
+| **Logowania adminów** | kto z administratorów logował się, skąd i na którym kontrolerze | [niżej](#logowania-adminów) |
+| **Zasady grupy** | linki GPO, zasady niepodlinkowane i puste, zgodność AD i SYSVOL | [niżej](#zasady-grupy) |
 | **Dziennik zdarzeń** | nieudane logowania, blokady, błędy dysków, restarty | [dziennik-zdarzen.md](docs/dziennik-zdarzen.md) |
 | **Kontrola stanowiska** | zabezpieczenia komputera: antywirus, zapora, aktualizacje, BitLocker… | [kontrola-stanowiska.md](docs/kontrola-stanowiska.md) |
 | **Inwentaryzacja** | sprzęt, system i programy, zestawienie wielu komputerów | [inwentaryzacja.md](docs/inwentaryzacja.md) |
@@ -54,13 +56,37 @@ Udziały są sprawdzane kontem Windows, także gdy podano inny login.
 
 Data ostatniego logowania (`lastLogonTimestamp`) może być spóźniona do 14 dni.
 
+## Logowania adminów
+
+Czyta dzienniki Security **wszystkich kontrolerów domeny** dla członków grup uprzywilejowanych
+(`adminCount=1`, także przez zagnieżdżenia i grupę podstawową):
+
+- 4624 – udane logowania przy konsoli, sieciowe i przez pulpit zdalny (kto, skąd, kiedy, na którym DC),
+- 4625 – nieudane logowania, 4768 / 4771 – bilety i odmowy Kerberos.
+
+Wybiera się liczbę dni i limit zdarzeń na jedno zapytanie. Zakładka **Kontrolery** mówi, czego w
+wynikach może brakować: kontroler bez odczytu (**BŁĄD**), dziennik sięgający krócej niż wybrany okres,
+wyłączona inspekcja, osiągnięty limit. Pusta lista przy takim ostrzeżeniu **nie oznacza braku logowań**.
+
+Wymagania: konto z prawem czytania dziennika Security na kontrolerach (Domain Admins lub Event Log
+Readers), a z innego komputera także reguła zapory „Zdalne zarządzanie dziennikiem zdarzeń” na DC.
+
+## Zasady grupy
+
+Lista zasad z linkami na domenie, jednostkach organizacyjnych i lokacjach (włączone, wyłączone,
+wymuszone, kolejność, blokada dziedziczenia). **UWAGA** dostają zasady niepodlinkowane, puste,
+z wyłączonymi częściami, w których coś było zmieniane, oraz z inną wersją w AD i w SYSVOL
+(lub bez plików w SYSVOL). Czyta LDAP i SYSVOL tego samego kontrolera, bez RSAT, niczego nie zmienia.
+Zwykłe konto nie zobaczy zasad, do których nie ma prawa odczytu.
+Politykę haseł i PSO pokazuje zakładka Audyt AD.
+
 ## Z wiersza poleceń
 
 ```powershell
 pyw -3 centrum.py zdarzenia --bez-okna \\serwer\IT\zdarzenia
 ```
 
-Tak samo `kondycja`, `stanowisko` i `inwentaryzacja` (np. w harmonogramie zadań). Certyfikaty:
+Tak samo `logowania`, `gpo`, `kondycja`, `stanowisko` i `inwentaryzacja` (np. w harmonogramie zadań). Certyfikaty:
 `python centrum.py certyfikaty lista.txt --prog 14`.
 
 ## Prywatność i aktualizacje

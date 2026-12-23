@@ -8,3 +8,6 @@ INPUT/*
 !INPUT/.gitkeep
 OUTPUT/*
 !OUTPUT/.gitkeep
+
+# obcy kod do wgladu (bez licencji) - nigdy na GitHub
+pobrane/
