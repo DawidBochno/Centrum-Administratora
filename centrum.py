@@ -1,0 +1,110 @@
+"""Centrum Administratora - jedno okno na narzedzia administratora Windows i AD.
+
+  pythonw centrum.py                           okno
+  python centrum.py --selftest [--gui]         testy wszystkich modulow (i okna)
+  python centrum.py zdarzenia --bez-okna [folder]          raport bez okna
+  python centrum.py stanowisko --bez-okna [folder]         (np. z harmonogramu zadan)
+  python centrum.py inwentaryzacja --bez-okna [folder]
+  python centrum.py certyfikaty [plik|folder] [--prog N]
+"""
+import os
+import sys
+
+import aktualizacja
+from moduly import Karta, audyt_ad, certyfikaty, inwentaryzacja, stanowisko, uzytkownicy, zdarzenia
+
+REPO = "DawidBochno/Centrum-Administratora"
+MODULY = (  # nazwa w wierszu polecen, napis zakladki, modul
+    ("audyt", "Audyt AD", audyt_ad),
+    ("uzytkownicy", "Użytkownicy", uzytkownicy),
+    ("zdarzenia", "Dziennik zdarzeń", zdarzenia),
+    ("stanowisko", "Kontrola stanowiska", stanowisko),
+    ("inwentaryzacja", "Inwentaryzacja", inwentaryzacja),
+    ("certyfikaty", "Certyfikaty SSL", certyfikaty),
+)
+
+
+def buduj():
+    """Okno z zakladkami. Zwraca (root, notebook, karty)."""
+    import ctypes
+    import tkinter as tk
+    from tkinter import ttk
+
+    try:  # ostry tekst na ekranach ze skalowaniem
+        ctypes.windll.shcore.SetProcessDpiAwareness(1)
+    except (AttributeError, OSError):
+        pass
+    root = tk.Tk()
+    root.title("Centrum Administratora")
+    skala = root.winfo_fpixels("1i") / 96
+    px = lambda n: int(n * skala)
+    root.geometry("%dx%d" % (min(px(1200), root.winfo_screenwidth() - 40),
+                             min(px(780), root.winfo_screenheight() - 80)))
+    root.minsize(px(900), px(560))
+    styl = ttk.Style()
+    styl.configure("Treeview", rowheight=px(22))
+    styl.configure("Moduly.TNotebook.Tab", padding=(px(14), px(6)), font=("Segoe UI", 10))
+
+    nb = ttk.Notebook(root, style="Moduly.TNotebook")
+    nb.pack(fill="both", expand=True, padx=4, pady=4)
+    karty = []
+    for _, napis, modul in MODULY:
+        karta = Karta(nb, padding=4)
+        nb.add(karta, text=napis)
+        modul.gui(karta)
+        karty.append(karta)
+
+    def enter(zdarzenie):
+        karta = root.nametowidget(nb.select())
+        if karta.enter:
+            karta.enter(zdarzenie)
+
+    root.bind("<Return>", enter)
+    return root, nb, karty
+
+
+def selftest_okno():
+    """Okno z wszystkimi modulami: kazda zakladka sie rysuje i nic nie rzuca bledu."""
+    root, nb, karty = buduj()
+    bledy = []
+    root.report_callback_exception = lambda *a: bledy.append(a)
+    for karta in karty:
+        nb.select(karta)
+        root.update()
+        assert karta.winfo_children(), "pusta zakladka"
+    root.destroy()
+    assert not bledy, bledy
+    print("Okno: OK (%d zakladek)" % len(karty))
+
+
+def selftest():
+    aktualizacja.selftest()
+    for _, napis, modul in MODULY:
+        print("=== %s ===" % napis)
+        modul.selftest()
+
+
+def main(argv):
+    modul = next((m for n, _, m in MODULY if len(argv) > 1 and argv[1] == n), None)
+    if "--selftest" in argv:
+        selftest()
+        if "--gui" in argv:
+            selftest_okno()
+        print("WSZYSTKIE TESTY OK")
+    elif modul is certyfikaty:
+        sys.argv = [argv[0]] + argv[2:]
+        if len(sys.argv) == 1:
+            sys.argv.append("--bez-okna")
+        certyfikaty.main()
+    elif modul and "--bez-okna" in argv and hasattr(modul, "bez_okna"):
+        modul.bez_okna()
+    elif len(argv) > 1:
+        sys.exit(__doc__)
+    else:
+        root = buduj()[0]
+        aktualizacja.start(root, REPO, "main", "centrum.py")
+        root.mainloop()
+
+
+if __name__ == "__main__":
+    main(sys.argv)

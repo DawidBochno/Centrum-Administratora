@@ -1,0 +1,65 @@
+# Centrum Administratora
+
+Jedno okno na codzienne zadania administratora Windows i Active Directory.
+Wszystkie moduły **tylko czytają** – niczego nie zmieniają w domenie ani na komputerze.
+
+![Okno programu](docs/okno.png)
+
+## Moduły
+
+| Zakładka | Do czego służy | Opis |
+|---|---|---|
+| **Audyt AD** | przegląd domeny: nieaktywne i zablokowane konta, wygasające hasła, uprzywilejowani, ryzyka, komputery | [audyt-ad.md](docs/audyt-ad.md), [instrukcja](docs/INSTRUKCJA-audyt-AD.md) |
+| **Użytkownicy** | karta konta (stan, blokada, ważność hasła, grupy) i członkowie grupy | [niżej](#użytkownicy) |
+| **Dziennik zdarzeń** | nieudane logowania, blokady, błędy dysków, restarty | [dziennik-zdarzen.md](docs/dziennik-zdarzen.md) |
+| **Kontrola stanowiska** | zabezpieczenia komputera: antywirus, zapora, aktualizacje, BitLocker… | [kontrola-stanowiska.md](docs/kontrola-stanowiska.md) |
+| **Inwentaryzacja** | sprzęt, system i programy, zestawienie wielu komputerów | [inwentaryzacja.md](docs/inwentaryzacja.md) |
+| **Certyfikaty SSL** | daty ważności certyfikatów serwerów | [certyfikaty-ssl.md](docs/certyfikaty-ssl.md) |
+
+## Instalacja
+
+1. Zainstaluj [Pythona](https://www.python.org/downloads/windows/) 3.11 lub nowszego
+   (zaznacz **„Add python.exe to PATH”**).
+2. Pobierz repozytorium (**Code → Download ZIP**) i rozpakuj np. do `C:\Programy\`.
+3. Uruchom raz **`install.bat`**. Na końcu musi pojawić się „WSZYSTKIE TESTY OK”.
+4. Program uruchamia się plikiem **`uruchom.bat`**.
+
+Raporty trafiają do `OUTPUT\`, każdy moduł do własnego podfolderu.
+
+## Użytkownicy
+
+1. Wpisz domenę (na komputerze w domenie jest już wpisana). Login i hasło zostaw puste,
+   żeby czytać jako zalogowany użytkownik Windows.
+2. Wpisz co najmniej 2 znaki loginu albo nazwiska i **Szukaj konta** (lub Enter).
+   Po wybraniu osoby widać: czy konto jest włączone i **teraz** zablokowane, do kiedy
+   ważne jest hasło (z uwzględnieniem PSO), ostatnie logowanie i **wszystkie grupy** –
+   bezpośrednie, podstawową i te przez zagnieżdżenia.
+3. **Szukaj grupy** pokazuje, kto do niej należy (także przez inne grupy).
+4. **Zapisz XLSX** zapisuje to, co widać, do `OUTPUT\Uzytkownicy\`.
+
+Data ostatniego logowania (`lastLogonTimestamp`) może być spóźniona do 14 dni.
+
+## Z wiersza poleceń
+
+```powershell
+pyw -3 centrum.py zdarzenia --bez-okna \\serwer\IT\zdarzenia
+```
+
+Tak samo `stanowisko` i `inwentaryzacja` (np. w harmonogramie zadań). Certyfikaty:
+`python centrum.py certyfikaty lista.txt --prog 14`.
+
+## Prywatność i aktualizacje
+
+Raporty zawierają nazwy kont i komputerów – to dokumenty wewnętrzne; `OUTPUT`, `INPUT`
+i `wykluczenia.txt` nie trafiają do repozytorium. Hasła nie są nigdzie zapisywane.
+Program po starcie sprawdza, czy na GitHubie jest nowsza wersja, i pyta przed pobraniem
+(wyłączenie: pusty plik `NIE_AKTUALIZUJ`).
+
+## Testy
+
+```powershell
+python centrum.py --selftest --gui
+```
+
+Program zastępuje osobne: Audyt AD, Analizator dziennika zdarzeń, Kontrolę stanowiska,
+Inwentaryzację komputera i Monitor certyfikatów SSL.
