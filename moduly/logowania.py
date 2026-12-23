@@ -328,4 +328,11 @@ def selftest():
 
     if sys.platform == "win32":  # prawdziwy skrypt: poza domena czytelny blad
         assert zbierz("nie-ma-takiej-domeny.test").get("blad")
+
+        try:  # przekroczony czas: czytelny komunikat, bez zakodowanego skryptu
+            wspolne_ad.uruchom_ps("Start-Sleep 30", timeout=1)
+        except RuntimeError as e:
+            assert "czas" in str(e) and len(str(e)) < 200
+        else:
+            raise AssertionError("brak timeoutu")
     print("selftest OK")

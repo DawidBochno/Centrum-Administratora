@@ -46,8 +46,11 @@ def uruchom_ps(skrypt, domena="", login="", haslo="", timeout=600, **zmienne):
     kod = base64.b64encode((PRELUDIUM + skrypt).encode("utf-16-le")).decode()
     srodowisko = dict(os.environ, CA_DOMENA=domena, CA_LOGIN=login, CA_HASLO=haslo,
                       **{k: str(v) for k, v in zmienne.items()})
-    r = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand", kod],
-                       capture_output=True, timeout=timeout, env=srodowisko, creationflags=0x08000000)
+    try:
+        r = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand", kod],
+                           capture_output=True, timeout=timeout, env=srodowisko, creationflags=0x08000000)
+    except subprocess.TimeoutExpired:  # sam wyjatek wkleilby do logu caly zakodowany skrypt
+        raise RuntimeError("Przekroczono czas %d min - zmniejsz liczbe dni lub limit." % (timeout // 60)) from None
     wyjscie = r.stdout.decode("utf-8", "replace").lstrip("﻿").strip()
     linia = wyjscie.splitlines()[-1] if wyjscie else ""
     if not linia.startswith("{"):
