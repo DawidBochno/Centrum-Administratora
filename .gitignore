@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+CLAUDE.md
+wykluczenia.txt
+
+# listy i raporty (nazwy kont i serwerow) - nigdy na GitHub
+INPUT/*
+!INPUT/.gitkeep
+OUTPUT/*
+!OUTPUT/.gitkeep
