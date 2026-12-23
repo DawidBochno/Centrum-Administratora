@@ -201,9 +201,14 @@ Nie trzeba instalować RSAT ani modułu PowerShell ActiveDirectory. Program
 
 1. Uruchom `uruchom.bat`.
 2. **Domena**: na komputerze w domenie wpisuje się sama (np. `urzad.local`).
-3. **OU (opcjonalnie)**: zawęża konta i komputery do jednej jednostki, np.
-   `OU=Urzad,DC=urzad,DC=local`. Podsumowanie domeny i grupy uprzywilejowane
-   są zawsze sprawdzane dla całej domeny.
+3. **OU (opcjonalnie)**: zawęża konta i komputery do jednej jednostki.
+   Wybierz ją z listy (pobieranej z domeny) albo wpisz pełną ścieżkę, np.
+   `OU=Urzad,DC=urzad,DC=local`; puste pole to cała domena. Lista odświeża się
+   po zmianie domeny, loginu lub hasła (po wyjściu z pola). Gdy nie da się jej
+   pobrać, powód jest w logu na dole, a ścieżkę można wpisać ręcznie.
+   Kontenery `CN=Users` i `CN=Computers` nie są jednostkami OU, więc ich na
+   liście nie ma. Podsumowanie domeny i grupy uprzywilejowane są zawsze
+   sprawdzane dla całej domeny.
 4. **Bez logowania od (dni)**: próg nieaktywności, domyślnie 90.
    **Hasło starsze niż (dni)**: próg starego hasła, domyślnie 365.
 5. **Login / Hasło**: zostaw puste na komputerze w domenie.
