@@ -10,6 +10,7 @@ Wszystkie moduły **tylko czytają** – niczego nie zmieniają w domenie ani na
 | Zakładka | Do czego służy | Opis |
 |---|---|---|
 | **Audyt AD** | przegląd domeny: nieaktywne i zablokowane konta, wygasające hasła, uprzywilejowani, ryzyka, komputery | [audyt-ad.md](docs/audyt-ad.md), [instrukcja](docs/INSTRUKCJA-audyt-AD.md) |
+| **Kondycja AD** | każdy kontroler domeny (DNS, porty, LDAP, zegar, SYSVOL/NETLOGON) i replikacja | [niżej](#kondycja-ad) |
 | **Użytkownicy** | karta konta (stan, blokada, ważność hasła, grupy) i członkowie grupy | [niżej](#użytkownicy) |
 | **Dziennik zdarzeń** | nieudane logowania, blokady, błędy dysków, restarty | [dziennik-zdarzen.md](docs/dziennik-zdarzen.md) |
 | **Kontrola stanowiska** | zabezpieczenia komputera: antywirus, zapora, aktualizacje, BitLocker… | [kontrola-stanowiska.md](docs/kontrola-stanowiska.md) |
@@ -25,6 +26,14 @@ Wszystkie moduły **tylko czytają** – niczego nie zmieniają w domenie ani na
 4. Program uruchamia się plikiem **`uruchom.bat`**.
 
 Raporty trafiają do `OUTPUT\`, każdy moduł do własnego podfolderu.
+
+## Kondycja AD
+
+**Sprawdź** przy pustych polach bada bieżącą domenę kontem zalogowanego użytkownika. Dla każdego
+kontrolera: nazwa w DNS, porty 53/88/135/389/445, odczyt LDAP, różnica zegara (próg 5 min),
+udziały SYSVOL i NETLOGON oraz replikacja przychodząca (błąd lub brak sukcesu od 24 h = UWAGA).
+Nie wymaga RSAT, niczego nie naprawia i nie wymusza replikacji. Wynik trafia do `OUTPUT\Kondycja AD\`.
+Udziały są sprawdzane kontem Windows, także gdy podano inny login.
 
 ## Użytkownicy
 
@@ -45,7 +54,7 @@ Data ostatniego logowania (`lastLogonTimestamp`) może być spóźniona do 14 dn
 pyw -3 centrum.py zdarzenia --bez-okna \\serwer\IT\zdarzenia
 ```
 
-Tak samo `stanowisko` i `inwentaryzacja` (np. w harmonogramie zadań). Certyfikaty:
+Tak samo `kondycja`, `stanowisko` i `inwentaryzacja` (np. w harmonogramie zadań). Certyfikaty:
 `python centrum.py certyfikaty lista.txt --prog 14`.
 
 ## Prywatność i aktualizacje
