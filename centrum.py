@@ -10,9 +10,10 @@
 """
 import os
 import sys
+from unittest import mock
 
 import aktualizacja
-from moduly import Karta, audyt_ad, certyfikaty, inwentaryzacja, kondycja, raport, stanowisko, uzytkownicy, zdarzenia
+from moduly import Karta, domena, pola_ad, audyt_ad, certyfikaty, inwentaryzacja, kondycja, raport, stanowisko, uzytkownicy, zdarzenia
 
 REPO = "DawidBochno/Centrum-Administratora"
 MODULY = (  # nazwa w wierszu polecen, napis zakladki, modul
@@ -24,6 +25,18 @@ MODULY = (  # nazwa w wierszu polecen, napis zakladki, modul
     ("inwentaryzacja", "Inwentaryzacja", inwentaryzacja),
     ("certyfikaty", "Certyfikaty SSL", certyfikaty),
 )
+
+
+AD = " Domenę, login i hasło wpisujesz raz dla wszystkich zakładek AD."
+OPISY = {
+    "audyt": "Przegląd całej domeny: konta, hasła, uprawnienia, komputery. Kliknij „Skanuj”." + AD,
+    "kondycja": "Czy kontrolery domeny działają i replikują się. Kliknij „Sprawdź”." + AD,
+    "uzytkownicy": "Wpisz nazwisko, login albo nazwę grupy i naciśnij Enter." + AD,
+    "zdarzenia": "Błędy i nieudane logowania z dziennika tego komputera. Pełny odczyt wymaga praw administratora.",
+    "stanowisko": "Zabezpieczenia tego komputera. Wystarczy kliknąć „Sprawdz”.",
+    "inwentaryzacja": "Sprzęt, system i programy tego komputera.",
+    "certyfikaty": "Wpisz adresy stron lub serwerów, po jednym w wierszu, i kliknij „Sprawdź”.",
+}
 
 
 def buduj():
@@ -50,9 +63,10 @@ def buduj():
     nb = ttk.Notebook(root, style="Moduly.TNotebook")
     nb.pack(fill="both", expand=True, padx=4, pady=4)
     karty = []
-    for _, napis, modul in MODULY:
+    for nazwa, napis, modul in MODULY:
         karta = Karta(nb, padding=4)
         nb.add(karta, text=napis)
+        ttk.Label(karta, text=OPISY[nazwa], foreground="#44506a").pack(anchor="w", padx=8, pady=(2, 4))
         modul.gui(karta)
         karty.append(karta)
 
@@ -69,11 +83,16 @@ def selftest_okno():
     """Okno z wszystkimi modulami: kazda zakladka sie rysuje i nic nie rzuca bledu."""
     root, nb, karty = buduj()
     bledy = []
+    pierwsze = pola_ad(karty[0])
+    assert all(pola_ad(k) is pierwsze for k in karty), "pola AD maja byc wspolne dla zakladek"
+    with mock.patch.dict(os.environ, {"USERDNSDOMAIN": "FIRMA.TEST"}):
+        assert domena() == "firma.test"
+    assert domena() == domena().lower()
     root.report_callback_exception = lambda *a: bledy.append(a)
     for karta in karty:
         nb.select(karta)
         root.update()
-        assert len(karta.winfo_children()) > 1, "pusta zakladka"
+        assert len(karta.winfo_children()) > 2, "pusta zakladka"
     root.destroy()
     assert not bledy, bledy
     print("Okno: OK (%d zakladek)" % len(karty))

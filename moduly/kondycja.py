@@ -10,6 +10,7 @@ import sys
 import threading
 
 from .stanowisko import APP_DIR, lista
+from . import pola_ad
 
 KOLUMNY = ["Kontroler", "Sprawdzenie", "Wynik", "Ocena", "Zalecenie"]
 PORTY = {53: "DNS", 88: "Kerberos", 135: "RPC", 389: "LDAP", 445: "SMB (SYSVOL, zasady)"}
@@ -213,7 +214,7 @@ def gui(root):
     from tkinter import messagebox, scrolledtext, ttk
 
     pad = dict(padx=6, pady=3)
-    v_dom, v_login, v_haslo = tk.StringVar(), tk.StringVar(), tk.StringVar()
+    v_dom, v_login, v_haslo = pola_ad(root)
     v_out = tk.StringVar(value=os.path.join(APP_DIR, "OUTPUT", "Kondycja AD"))
     stan = {"plik": None}
 
