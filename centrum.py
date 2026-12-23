@@ -85,6 +85,10 @@ def selftest():
 
 
 def main(argv):
+    # konsola albo plik w cp1250/cp1252 nie moze wysypac programu na polskim znaku
+    for strumien in (sys.stdout, sys.stderr):  # pod pythonw sa None
+        if strumien is not None:
+            strumien.reconfigure(errors="replace")
     modul = next((m for n, _, m in MODULY if len(argv) > 1 and argv[1] == n), None)
     if "--selftest" in argv:
         selftest()
