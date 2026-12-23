@@ -2,6 +2,7 @@
 
   pythonw centrum.py                           okno
   python centrum.py --selftest [--gui]         testy wszystkich modulow (i okna)
+  python centrum.py kondycja --bez-okna [folder]           stan kontrolerow domeny
   python centrum.py zdarzenia --bez-okna [folder]          raport bez okna
   python centrum.py stanowisko --bez-okna [folder]         (np. z harmonogramu zadan)
   python centrum.py inwentaryzacja --bez-okna [folder]
@@ -11,11 +12,12 @@ import os
 import sys
 
 import aktualizacja
-from moduly import Karta, audyt_ad, certyfikaty, inwentaryzacja, stanowisko, uzytkownicy, zdarzenia
+from moduly import Karta, audyt_ad, certyfikaty, inwentaryzacja, kondycja, raport, stanowisko, uzytkownicy, zdarzenia
 
 REPO = "DawidBochno/Centrum-Administratora"
 MODULY = (  # nazwa w wierszu polecen, napis zakladki, modul
     ("audyt", "Audyt AD", audyt_ad),
+    ("kondycja", "Kondycja AD", kondycja),
     ("uzytkownicy", "Użytkownicy", uzytkownicy),
     ("zdarzenia", "Dziennik zdarzeń", zdarzenia),
     ("stanowisko", "Kontrola stanowiska", stanowisko),
@@ -71,7 +73,7 @@ def selftest_okno():
     for karta in karty:
         nb.select(karta)
         root.update()
-        assert karta.winfo_children(), "pusta zakladka"
+        assert len(karta.winfo_children()) > 1, "pusta zakladka"
     root.destroy()
     assert not bledy, bledy
     print("Okno: OK (%d zakladek)" % len(karty))
@@ -79,6 +81,7 @@ def selftest_okno():
 
 def selftest():
     aktualizacja.selftest()
+    raport.selftest()
     for _, napis, modul in MODULY:
         print("=== %s ===" % napis)
         modul.selftest()
