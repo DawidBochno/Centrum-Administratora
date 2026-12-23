@@ -27,6 +27,9 @@ Wszystkie moduły **tylko czytają** – niczego nie zmieniają w domenie ani na
 
 Raporty trafiają do `OUTPUT\`, każdy moduł do własnego podfolderu.
 
+W każdej zakładce przycisk **Zapisz raport HTML…** zapisuje we wskazanym miejscu to, co widać w tabelach
+(z kolorami ostrzeżeń i licznikami), i otwiera plik w przeglądarce. Z niej można wydrukować albo zapisać PDF.
+
 ## Kondycja AD
 
 **Sprawdź** przy pustych polach bada bieżącą domenę kontem zalogowanego użytkownika. Dla każdego

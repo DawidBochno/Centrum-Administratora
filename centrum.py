@@ -12,7 +12,7 @@ import os
 import sys
 
 import aktualizacja
-from moduly import Karta, audyt_ad, certyfikaty, inwentaryzacja, kondycja, stanowisko, uzytkownicy, zdarzenia
+from moduly import Karta, audyt_ad, certyfikaty, inwentaryzacja, kondycja, raport, stanowisko, uzytkownicy, zdarzenia
 
 REPO = "DawidBochno/Centrum-Administratora"
 MODULY = (  # nazwa w wierszu polecen, napis zakladki, modul
@@ -73,7 +73,7 @@ def selftest_okno():
     for karta in karty:
         nb.select(karta)
         root.update()
-        assert karta.winfo_children(), "pusta zakladka"
+        assert len(karta.winfo_children()) > 1, "pusta zakladka"
     root.destroy()
     assert not bledy, bledy
     print("Okno: OK (%d zakladek)" % len(karty))
@@ -81,6 +81,7 @@ def selftest_okno():
 
 def selftest():
     aktualizacja.selftest()
+    raport.selftest()
     for _, napis, modul in MODULY:
         print("=== %s ===" % napis)
         modul.selftest()
