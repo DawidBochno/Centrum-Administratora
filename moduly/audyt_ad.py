@@ -256,7 +256,9 @@ def blad_com(e):
 
 
 def normalizuj_ou(ou):
-    """'OU=a, DC=b' -> 'OU=a,DC=b'; spacji escapowanych w DN ('\\ ') nie rusza."""
+    """'OU=a, DC=b' -> 'OU=a,DC=b'; spacji escapowanych w DN ('\\ ') nie rusza.
+    Recznie wpisane '\\/' (zapis z ADsPath) to w DN zwykle '/'."""
+    ou = re.sub(r"(?<!\\)\\/", "/", ou)
     return re.sub(r"(?:(?<!\\)\s)*(?<!\\)([,=])\s*", r"\1", ou.strip())
 
 
@@ -876,6 +878,7 @@ def selftest():
     assert normalizuj_ou(" OU=Kadry\\, Płace , DC = urzad ") == "OU=Kadry\\, Płace,DC=urzad"
     assert normalizuj_ou("OU=a\\ ,DC=b") == "OU=a\\ ,DC=b"  # spacja na koncu nazwy OU
     assert all(normalizuj_ou(x) == x for x in ou_ad)
+    assert normalizuj_ou(r"OU=IT\/Helpdesk,DC=urzad") == "OU=IT/Helpdesk,DC=urzad"
     assert blad_com(RuntimeError("x")) == "x"
 
     # prawdziwe okno: lista OU w tle, bez ponawiania zlego hasla
