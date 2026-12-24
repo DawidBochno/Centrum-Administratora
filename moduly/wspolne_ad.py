@@ -90,7 +90,8 @@ def zapisz_xlsx(kolumny, tabele, sciezka):
 
 
 def okno(root, folder, kolumny, opis, przycisk, licznik, wykonaj, opcje=()):
-    """Zakladka: pola AD, folder, `opcje` (napis, domyslna, min, max), przycisk i tabele.
+    """Zakladka: pola AD, folder, `opcje` (napis, domyslna, min, max; min None = pole tekstowe),
+    przycisk i tabele.
 
     wykonaj(out, log, domena, login, haslo, *opcje) -> (tabele, plik albo None).
     licznik(tabele) -> napis obok przycisku.
@@ -117,7 +118,8 @@ def okno(root, folder, kolumny, opis, przycisk, licznik, wykonaj, opcje=()):
         g.grid(row=2, column=0, columnspan=6, sticky="w")
         for (napis, _, od, do), v in zip(opcje, v_opcje):
             ttk.Label(g, text=napis).pack(side="left", **pad)
-            ttk.Spinbox(g, textvariable=v, from_=od, to=do, width=7).pack(side="left")
+            (ttk.Entry(g, textvariable=v, width=do or 12) if od is None
+             else ttk.Spinbox(g, textvariable=v, from_=od, to=do, width=7)).pack(side="left")
     ttk.Label(root, text=opis, foreground="gray").pack(anchor="w", padx=12)
 
     h = ttk.Frame(root)
@@ -178,7 +180,8 @@ def okno(root, folder, kolumny, opis, przycisk, licznik, wykonaj, opcje=()):
         if str(btn["state"]) == "disabled":
             return
         try:  # zmienne Tk czytac w watku okna
-            liczby = [min(max(int(v.get()), o[2]), o[3]) for o, v in zip(opcje, v_opcje)]
+            liczby = [v.get().strip() if o[2] is None else min(max(int(v.get()), o[2]), o[3])
+                      for o, v in zip(opcje, v_opcje)]
         except ValueError:
             messagebox.showwarning("Ustawienia", "W polach z liczbami wpisz liczby całkowite.")
             return

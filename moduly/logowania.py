@@ -37,7 +37,27 @@ try {
 
     # czlonkowie grup uprzywilejowanych, takze przez zagniezdzenia i grupe podstawowa
     $admini = @{}
-    foreach ($g in @(Szukaj $serwer $dn '(&(objectCategory=group)(adminCount=1))' 'name','distinguishedName','objectSid')) {
+    $kto = "$env:CA_UZYTKOWNIK"
+    if ($kto) {
+        $kto = $kto.Split('\')[-1]
+        $rodzaj = if ($kto.EndsWith('$')) { '(objectCategory=computer)' } else { '(objectCategory=person)' }
+        $x = Ldap $kto
+        $atr = 'sAMAccountName','userPrincipalName','objectSid','displayName'
+        # najpierw dokladnie, dopiero potem po poczatku nazwiska
+        foreach ($warunek in "(|(sAMAccountName=$x)(userPrincipalName=$x))", "(|(displayName=$x)(sn=$x)(cn=$x))", "(|(displayName=$x*)(sn=$x*))") {
+            $znalezione = @(Szukaj $serwer $dn "(&(objectClass=user)$rodzaj$warunek)" $atr)
+            if ($znalezione.Count) { break }
+        }
+        foreach ($u in $znalezione) {
+            $sid = ([Security.Principal.SecurityIdentifier]::new([byte[]](Atr $u 'objectsid'), 0)).Value
+            $admini[$sid] = @{ sid = $sid; login = [string](Atr $u 'samaccountname'); upn = [string](Atr $u 'userprincipalname')
+                               nazwa = [string](Atr $u 'displayname'); grupy = @() }
+        }
+        if ($admini.Count -ne 1) {  # nie ma albo kilka: bez czytania dziennikow
+            ConvertTo-Json @{ domena = $domena.Name; admini = @($admini.Values); kontrolery = @() } -Depth 4 -Compress
+            return
+        }
+    } else { foreach ($g in @(Szukaj $serwer $dn '(&(objectCategory=group)(adminCount=1))' 'name','distinguishedName','objectSid')) {
         $rid = ([Security.Principal.SecurityIdentifier]::new([byte[]](Atr $g 'objectsid'), 0)).Value.Split('-')[-1]
         $filtr = "(&(objectClass=user)(|(objectCategory=person)(objectCategory=msDS-GroupManagedServiceAccount))" +
                  "(|(memberOf:1.2.840.113556.1.4.1941:=$(Ldap ([string](Atr $g 'distinguishedname'))))(primaryGroupID=$rid)))"
@@ -49,12 +69,15 @@ try {
             }
             $admini[$sid].grupy += [string](Atr $g 'name')
         }
-    }
+    } }
     $nazwy = @{}
     foreach ($a in $admini.Values) { $nazwy[$a.login] = 1; if ($a.upn) { $nazwy[$a.upn] = 1 } }
     $sidy = @($admini.Keys)
 
     $czas = "TimeCreated[timediff(@SystemTime) <= $([long]$dni * 86400000)]"
+    if ($env:CA_OD) { $czas = "TimeCreated[@SystemTime>='$env:CA_OD' and @SystemTime<'$env:CA_DO']" }
+    $typy = if ($kto) { '2','3','7','10','11' } else { '2','3','10' }
+    $typy = @($typy | ForEach-Object { "Data[@Name='LogonType']='$_'" }) -join ' or '
     $kontrolery = @(foreach ($dc in $domena.DomainControllers) {
         $n = $dc.Name
         $w = @{ nazwa = $n; obciete = @(); zdarzenia = New-Object Collections.ArrayList }
@@ -76,15 +99,17 @@ try {
             $w.jest4768 = [bool]@(Pytaj "*[System[EventID=4768 and $czas]]" 1).Count
 
             $zapytania = @()
-            for ($i = 0; $i -lt $sidy.Count; $i += 18) {  # limit ok. 30 warunkow w jednym XPath
-                $kawalek = $sidy[$i..([Math]::Min($i + 17, $sidy.Count - 1))]
+            for ($i = 0; $i -lt $sidy.Count; $i += 16) {  # limit ok. 30 warunkow w jednym XPath
+                $kawalek = $sidy[$i..([Math]::Min($i + 15, $sidy.Count - 1))]
                 $a = @($kawalek | ForEach-Object { "Data[@Name='TargetUserSid']='$_'" }) -join ' or '
                 $b = @($kawalek | ForEach-Object { "Data[@Name='TargetSid']='$_'" }) -join ' or '
-                $zapytania += ,@('4624', "*[System[EventID=4624 and $czas] and EventData[Data[@Name='LogonType']='2' or Data[@Name='LogonType']='3' or Data[@Name='LogonType']='10'] and EventData[$a]]", $false)
+                $zapytania += ,@('4624', "*[System[EventID=4624 and $czas] and EventData[$typy] and EventData[$a]]", $false)
                 $zapytania += ,@('4768', "*[System[EventID=4768 and $czas] and EventData[Data[@Name='Status']='0x0'] and EventData[$b]]", $false)
             }
             $zapytania += ,@('4625', "*[System[EventID=4625 and $czas]]", $true)
             $zapytania += ,@('Kerberos (nieudane)', "*[System[(EventID=4768 or EventID=4771) and $czas] and EventData[Data[@Name='Status']!='0x0']]", $true)
+            # NTLM: logowanie na stacji bez Kerberosa widac na DC tylko tutaj
+            if ($kto) { $zapytania += ,@('4776', "*[System[EventID=4776 and $czas]]", $true) }
 
             foreach ($z in $zapytania) {
                 $ev = @(Pytaj $z[1] $limit)
@@ -94,11 +119,11 @@ try {
                     foreach ($x in ([xml]$e.ToXml()).Event.EventData.Data) { $d[$x.Name] = [string]$x.'#text' }
                     $sid = if ($d.TargetSid) { $d.TargetSid } else { $d.TargetUserSid }
                     # przy nieudanych probach SID bywa pusty (S-1-0-0): wtedy po nazwie
-                    if ($z[2] -and -not $admini[$sid] -and -not $nazwy["$($d.TargetUserName)"]) { continue }
+                    if ($z[2] -and -not ($sid -and $admini[$sid]) -and -not $nazwy["$($d.TargetUserName)"]) { continue }
                     $kod = if ($d.SubStatus -and $d.SubStatus -ne '0x0') { $d.SubStatus } else { $d.Status }
                     $null = $w.zdarzenia.Add(@{ czas = $e.TimeCreated.ToString('s'); id = $e.Id; sid = $sid
                         login = $d.TargetUserName; typ = $d.LogonType; ip = $d.IpAddress
-                        stacja = $d.WorkstationName; kod = $kod })
+                        stacja = "$($d.WorkstationName)$($d.Workstation)"; kod = $kod })
                 }
             }
         } catch { $w.blad = Blad $_ }
@@ -113,7 +138,8 @@ ConvertTo-Json $wynik -Depth 6 -Compress
 
 
 def zbierz(domena="", login="", haslo="", dni=DNI, limit=LIMIT):
-    return wspolne_ad.uruchom_ps(SKRYPT_PS, domena, login, haslo, timeout=1800, CA_DNI=dni, CA_LIMIT=limit)
+    return wspolne_ad.uruchom_ps(SKRYPT_PS, domena, login, haslo, timeout=1800, CA_DNI=dni, CA_LIMIT=limit,
+                                 CA_UZYTKOWNIK="", CA_OD="", CA_DO="")
 
 
 def _data(s):
@@ -139,8 +165,11 @@ def opis(z):
         return "logowanie: " + typ, "udane", True
     if nr == 4768 and kod in ("", "0x0"):
         return "bilet Kerberos (TGT)", "udane", True
+    if nr == 4776 and kod in ("", "0x0"):
+        return "weryfikacja hasła NTLM", "udane", True
     powod = KODY.get(kod, "kod " + kod)
-    nazwa = "nieudane logowanie: " + typ if nr == 4625 else "Kerberos: odmowa (%d)" % nr
+    nazwa = ("nieudane logowanie: " + typ if nr == 4625 else "NTLM: odmowa" if nr == 4776
+             else "Kerberos: odmowa (%d)" % nr)
     return nazwa, powod, False
 
 
