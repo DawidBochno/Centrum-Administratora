@@ -42,6 +42,9 @@ kontrole AD są pomijane, żeby błędne hasło nie zablokowało konta.
 Domena jest wykrywana sama (z konta użytkownika albo komputera). Domenę, login i hasło wpisuje się
 raz – są wspólne dla zakładek AD. Na komputerze spoza domeny trzeba je podać ręcznie.
 
+Przy każdym uruchomieniu program pyta o tryb: **Produkcyjny (bezpieczny)** bez aktualizacji albo
+**Standardowy (z aktualizacjami)**. Wdrożenie w instytucji i potrzebne uprawnienia: [INSTYTUCJA.md](docs/INSTYTUCJA.md).
+
 Raporty trafiają do `OUTPUT\`, każdy moduł do własnego podfolderu.
 
 W każdej zakładce przycisk **Zapisz raport HTML…** zapisuje we wskazanym miejscu to, co widać w tabelach

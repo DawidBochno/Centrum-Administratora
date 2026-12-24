@@ -16,7 +16,7 @@ import sys
 from unittest import mock
 
 import aktualizacja
-from moduly import Karta, domena, pola_ad, audyt_ad, certyfikaty, gpo, inwentaryzacja, kondycja, logowania, raport, stanowisko, uzytkownicy, weryfikacja, wszystko, zdarzenia
+from moduly import Karta, domena, pola_ad, audyt_ad, certyfikaty, gpo, inwentaryzacja, kondycja, logowania, raport, stanowisko, tryb, uzytkownicy, weryfikacja, wszystko, zdarzenia
 
 REPO = "DawidBochno/Centrum-Administratora"
 MODULY = (  # nazwa w wierszu polecen, napis zakladki, modul
@@ -115,6 +115,7 @@ def selftest():
     aktualizacja.selftest()
     raport.selftest()
     wszystko.selftest()
+    tryb.selftest()
     for _, napis, modul in MODULY:
         print("=== %s ===" % napis)
         modul.selftest()
@@ -141,8 +142,14 @@ def main(argv):
     elif len(argv) > 1:
         sys.exit(__doc__)
     else:
+        wybrany = tryb.wybierz((aktualizacja.DIR / "NIE_AKTUALIZUJ").exists())
+        if wybrany is None:
+            return
         root = buduj()[0]
-        aktualizacja.start(root, REPO, "main", "centrum.py")
+        if wybrany == tryb.STANDARDOWY:
+            aktualizacja.start(root, REPO, "main", "centrum.py")
+        else:
+            root.title(root.title() + " – tryb produkcyjny (bez aktualizacji)")
         root.mainloop()
 
 
