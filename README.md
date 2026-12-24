@@ -22,6 +22,19 @@ Wszystkie moduły **tylko czytają** – niczego nie zmieniają w domenie ani na
 | **Inwentaryzacja** | sprzęt, system i programy, zestawienie wielu komputerów | [inwentaryzacja.md](docs/inwentaryzacja.md) |
 | **Certyfikaty SSL** | daty ważności certyfikatów serwerów | [certyfikaty-ssl.md](docs/certyfikaty-ssl.md) |
 
+## Sprawdź wszystko
+
+![Przykładowy raport – Sprawdź wszystko](docs/raport-wszystko.png)
+
+*Fragment przykładowego raportu (dane fikcyjne).*
+
+Przycisk nad zakładkami uruchamia po kolei: Audyt AD, Kondycję AD, Logowania adminów, Zasady grupy,
+Dziennik zdarzeń i Kontrolę stanowiska, a potem zapisuje jeden raport HTML w `OUTPUT\Wszystko` i otwiera go.
+Na początku raportu jest lista kontroli ze statusem **OK**, **BŁĄD** albo **POMINIĘTE**.
+
+Bez domeny wykonują się tylko dwie kontrole tego komputera. Po pierwszym błędzie w kontroli AD pozostałe
+kontrole AD są pomijane, żeby błędne hasło nie zablokowało konta.
+
 ## Instalacja
 
 1. Zainstaluj [Pythona](https://www.python.org/downloads/windows/) 3.11 lub nowszego
@@ -33,6 +46,11 @@ Wszystkie moduły **tylko czytają** – niczego nie zmieniają w domenie ani na
 Domena jest wykrywana sama (z konta użytkownika albo komputera). Domenę, login i hasło wpisuje się
 raz – są wspólne dla zakładek AD. Na komputerze spoza domeny trzeba je podać ręcznie.
 
+Po najechaniu myszą na przycisk pojawia się opis, co on robi.
+
+Przy każdym uruchomieniu program pyta o tryb: **Produkcyjny (bezpieczny)** bez aktualizacji albo
+**Standardowy (z aktualizacjami)**. Wdrożenie w instytucji i potrzebne uprawnienia: [INSTYTUCJA.md](docs/INSTYTUCJA.md).
+
 Raporty trafiają do `OUTPUT\`, każdy moduł do własnego podfolderu.
 
 W każdej zakładce przycisk **Zapisz raport HTML…** zapisuje we wskazanym miejscu to, co widać w tabelach
@@ -43,6 +61,8 @@ W każdej zakładce przycisk **Zapisz raport HTML…** zapisuje we wskazanym mie
 **Sprawdź** przy pustych polach bada bieżącą domenę kontem zalogowanego użytkownika. Dla każdego
 kontrolera: nazwa w DNS, porty 53/88/135/389/445, odczyt LDAP, różnica zegara (próg 5 min),
 udziały SYSVOL i NETLOGON oraz replikacja przychodząca (błąd lub brak sukcesu od 24 h = UWAGA).
+Sprawdzana jest też **wersja systemu** kontrolera: UWAGA, gdy wsparcie Microsoft się skończyło albo skończy
+się w ciągu roku (płatne aktualizacje ESU nie są uwzględniane).
 Nie wymaga RSAT, niczego nie naprawia i nie wymusza replikacji. Wynik trafia do `OUTPUT\Kondycja AD\`.
 Udziały są sprawdzane kontem Windows, także gdy podano inny login.
 

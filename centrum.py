@@ -16,7 +16,7 @@ import sys
 from unittest import mock
 
 import aktualizacja
-from moduly import Karta, domena, pola_ad, audyt_ad, certyfikaty, gpo, inwentaryzacja, kondycja, logowania, raport, stanowisko, uzytkownicy, weryfikacja, zdarzenia
+from moduly import Karta, domena, pola_ad, audyt_ad, certyfikaty, dymki, gpo, inwentaryzacja, kondycja, logowania, raport, stanowisko, tryb, uzytkownicy, weryfikacja, wszystko, zdarzenia
 
 REPO = "DawidBochno/Centrum-Administratora"
 MODULY = (  # nazwa w wierszu polecen, napis zakladki, modul
@@ -70,7 +70,6 @@ def buduj():
     styl.configure("Moduly.TNotebook.Tab", padding=(px(5), px(6)), font=("Segoe UI", 9))
 
     nb = ttk.Notebook(root, style="Moduly.TNotebook")
-    nb.pack(fill="both", expand=True, padx=4, pady=4)
     karty = []
     for nazwa, napis, modul in MODULY:
         karta = Karta(nb, padding=4)
@@ -78,6 +77,13 @@ def buduj():
         ttk.Label(karta, text=OPISY[nazwa], foreground="#44506a").pack(anchor="w", padx=8, pady=(2, 4))
         modul.gui(karta)
         karty.append(karta)
+
+    gora = wszystko.pasek(root, {napis: k for (_, napis, _), k in zip(MODULY, karty)})
+    gora.pack(fill="x", pady=(4, 0))
+    root.bez_opisu = dymki.dodaj("", gora)
+    for (_, napis, _), k in zip(MODULY, karty):
+        root.bez_opisu += dymki.dodaj(napis, k)
+    nb.pack(fill="both", expand=True, padx=4, pady=4)
 
     def enter(zdarzenie):
         karta = root.nametowidget(nb.select())
@@ -102,6 +108,21 @@ def selftest_okno():
         nb.select(karta)
         root.update()
         assert len(karta.winfo_children()) > 2, "pusta zakladka"
+    for napis, tekst, _ in wszystko.KONTROLE:  # zmiana napisu na przycisku nie moze zepsuc "Sprawdz wszystko"
+        wszystko.przycisk(karty[[n for _, n, _ in MODULY].index(napis)], tekst)
+    assert not root.bez_opisu, "przyciski bez opisu w dymki.py: %s" % root.bez_opisu
+    # dymek pokazuje sie po najechaniu i znika po odjechaniu
+    nb.select(karty[1])
+    root.update()
+    b = wszystko.przycisk(karty[1], "Sprawdź")
+    b.event_generate("<Enter>")
+    root.after(700, root.quit)
+    root.mainloop()
+    okna = lambda: [w for w in b.winfo_children() if w.winfo_class() == "Toplevel"]
+    assert okna() and "kontroler" in okna()[0].winfo_children()[0].cget("text")
+    b.event_generate("<Leave>")
+    root.update()
+    assert not okna()
     root.destroy()
     assert not bledy, bledy
     print("Okno: OK (%d zakladek)" % len(karty))
@@ -110,6 +131,8 @@ def selftest_okno():
 def selftest():
     aktualizacja.selftest()
     raport.selftest()
+    wszystko.selftest()
+    tryb.selftest()
     for _, napis, modul in MODULY:
         print("=== %s ===" % napis)
         modul.selftest()
@@ -136,8 +159,14 @@ def main(argv):
     elif len(argv) > 1:
         sys.exit(__doc__)
     else:
+        wybrany = tryb.wybierz((aktualizacja.DIR / "NIE_AKTUALIZUJ").exists())
+        if wybrany is None:
+            return
         root = buduj()[0]
-        aktualizacja.start(root, REPO, "main", "centrum.py")
+        if wybrany == tryb.STANDARDOWY:
+            aktualizacja.start(root, REPO, "main", "centrum.py")
+        else:
+            root.title(root.title() + " – tryb produkcyjny (bez aktualizacji)")
         root.mainloop()
 
 

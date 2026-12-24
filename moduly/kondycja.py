@@ -9,11 +9,13 @@ import subprocess
 import sys
 import threading
 
+from .audyt_ad import koniec_wsparcia
 from .stanowisko import APP_DIR, lista
 from . import pola_ad
 
 KOLUMNY = ["Kontroler", "Sprawdzenie", "Wynik", "Ocena", "Zalecenie"]
 PORTY = {53: "DNS", 88: "Kerberos", 135: "RPC", 389: "LDAP", 445: "SMB (SYSVOL, zasady)"}
+ROK_PRZED_KONCEM = 365  # dni przed koncem wsparcia, od ktorych ostrzegamy
 MAX_ROZNICA_S = 300  # domyslna tolerancja Kerberos
 MAX_GODZIN_REPLIKACJI = 24
 KOLEJNOSC = {"UWAGA": 0, "OK": 1, "INFO": 2}
@@ -91,6 +93,26 @@ def zbierz(domena="", login="", haslo=""):
     return json.loads(wyjscie.splitlines()[-1])
 
 
+def wersja_dc(system, dzis):
+    """(wynik, czy OK, zalecenie) dla systemu kontrolera; None = nie rozpoznano."""
+    koniec = koniec_wsparcia(system, "")
+    if not koniec:
+        return system or "nie odczytano", None, ""
+    dni = (koniec - dzis).days
+    if dni > ROK_PRZED_KONCEM:
+        return "%s – wsparcie do %s" % (system, koniec), True, ""
+    if dni >= 0:
+        return ("%s – wsparcie kończy się %s (za %d dni)" % (system, koniec, dni), False,
+                "Zaplanuj wymianę kontrolera na nowszy Windows Server.")
+    zalecenie = "Brak bezpłatnych poprawek bezpieczeństwa. Wymień kontroler na nowszy Windows Server."
+    if "2003" in system:
+        zalecenie += (" Na tej wersji zakładki logowań, hasła wygasające i Zasady grupy "
+                      "mogą pokazywać niepełne wyniki albo błąd.")
+    elif "2008" in system or "2012" in system:
+        zalecenie += " Program nie był testowany na tej wersji."
+    return "%s – po wsparciu od %s" % (system, koniec), False, zalecenie
+
+
 def analizuj(f, teraz):
     """Fakty -> wiersze [kontroler, sprawdzenie, wynik, ocena, zalecenie], UWAGA na gorze."""
     W = []
@@ -105,6 +127,7 @@ def analizuj(f, teraz):
         opis = ", ".join(x for x in (k.get("lokacja"), k.get("system"),
                                      "katalog globalny" if k.get("gc") else "") if x)
         dodaj(n, "Kontroler", opis or "-", None)
+        dodaj(n, "Wersja systemu", *wersja_dc(k.get("system") or "", teraz.date()))
         dodaj(n, "Nazwa w DNS", k.get("dns_blad") or k.get("ip") or "brak adresu",
               bool(k.get("ip")) and not k.get("dns_blad"), "Sprawdź rekordy DNS kontrolera.")
         porty = k.get("porty") or {}
@@ -321,6 +344,23 @@ def selftest():
     assert all(dc == "=dc2\x01" for _, dc in uw) and W[0][3] == "UWAGA"
     tekst = " | ".join(w[2] for w in W)
     assert "1722" in tekst and "ostatni sukces: nigdy" in tekst and "88 Kerberos" in tekst and "301 s" in tekst
+
+    # wersja kontrolera: po wsparciu, przed koncem, wspierana, nieznana
+    d = datetime.date
+    for system, ok, fraza in (("Windows Server 2003 R2", False, "Zasady grupy"),
+                              ("Windows Server 2008 R2 Standard", False, "nie był testowany"),
+                              ("Windows Server 2012 R2 Datacenter", False, "nie był testowany"),
+                              ("Windows Server 2016 Standard", False, "Zaplanuj"),
+                              ("Windows Server 2025 Standard", True, ""),
+                              ("Samba 4.19", None, ""), ("", None, "")):
+        wynik, ocena, rada = wersja_dc(system, d(2026, 12, 23))
+        assert ocena is ok and fraza in rada and wynik, (system, wynik, ocena, rada)
+    assert wersja_dc("Windows Server 2016", d(2027, 1, 12))[1] is False  # ostatni dzien wsparcia
+    assert "po wsparciu" in wersja_dc("Windows Server 2016", d(2027, 1, 13))[0]
+    assert wersja_dc("Windows Server 2019", d(2028, 1, 9))[1] is True  # 366 dni przed koncem
+    assert wersja_dc("Windows Server 2019", d(2028, 1, 10))[1] is False
+    stary = analizuj({"kontrolery": [dict(dobry, system="Windows Server 2012 R2"), dobry]}, teraz)
+    assert [w[3] for w in stary if w[1] == "Wersja systemu"] == ["UWAGA", "OK"] and stary[0][1] == "Wersja systemu"
 
     # granice: 300 s i rowno 24 h sa jeszcze dobre
     graniczny = dict(dobry, roznica_s=300, partnerzy=[dict(partner, sukces="2026-12-22T12:00:00")])
