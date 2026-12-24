@@ -3,6 +3,9 @@
   pythonw centrum.py                           okno
   python centrum.py --selftest [--gui]         testy wszystkich modulow (i okna)
   python centrum.py kondycja --bez-okna [folder]           stan kontrolerow domeny
+  python centrum.py logowania --bez-okna [folder]          logowania administratorow (7 dni)
+  python centrum.py weryfikacja --bez-okna login od [do]    czy logowal sie w dniach DD.MM.RRRR
+  python centrum.py gpo --bez-okna [folder]                przeglad zasad grupy
   python centrum.py zdarzenia --bez-okna [folder]          raport bez okna
   python centrum.py stanowisko --bez-okna [folder]         (np. z harmonogramu zadan)
   python centrum.py inwentaryzacja --bez-okna [folder]
@@ -13,13 +16,16 @@ import sys
 from unittest import mock
 
 import aktualizacja
-from moduly import Karta, domena, pola_ad, audyt_ad, certyfikaty, inwentaryzacja, kondycja, raport, stanowisko, uzytkownicy, zdarzenia
+from moduly import Karta, domena, pola_ad, audyt_ad, certyfikaty, gpo, inwentaryzacja, kondycja, logowania, raport, stanowisko, uzytkownicy, weryfikacja, zdarzenia
 
 REPO = "DawidBochno/Centrum-Administratora"
 MODULY = (  # nazwa w wierszu polecen, napis zakladki, modul
     ("audyt", "Audyt AD", audyt_ad),
     ("kondycja", "Kondycja AD", kondycja),
     ("uzytkownicy", "Użytkownicy", uzytkownicy),
+    ("logowania", "Logowania adminów", logowania),
+    ("weryfikacja", "Weryfikacja logowań", weryfikacja),
+    ("gpo", "Zasady grupy", gpo),
     ("zdarzenia", "Dziennik zdarzeń", zdarzenia),
     ("stanowisko", "Kontrola stanowiska", stanowisko),
     ("inwentaryzacja", "Inwentaryzacja", inwentaryzacja),
@@ -32,6 +38,9 @@ OPISY = {
     "audyt": "Przegląd całej domeny: konta, hasła, uprawnienia, komputery. Kliknij „Skanuj”." + AD,
     "kondycja": "Czy kontrolery domeny działają i replikują się. Kliknij „Sprawdź”." + AD,
     "uzytkownicy": "Wpisz nazwisko, login albo nazwę grupy i naciśnij Enter." + AD,
+    "logowania": "Kto z administratorów logował się, skąd i na którym kontrolerze. Kliknij „Sprawdź”." + AD,
+    "weryfikacja": "Czy wybrana osoba logowała się w danym dniu. Wpisz login i datę, kliknij „Sprawdź”." + AD,
+    "gpo": "Zasady grupy: linki, niepodlinkowane, puste, zgodność AD i SYSVOL. Kliknij „Sprawdź”." + AD,
     "zdarzenia": "Błędy i nieudane logowania z dziennika tego komputera. Pełny odczyt wymaga praw administratora.",
     "stanowisko": "Zabezpieczenia tego komputera. Wystarczy kliknąć „Sprawdz”.",
     "inwentaryzacja": "Sprzęt, system i programy tego komputera.",
