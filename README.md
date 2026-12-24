@@ -24,6 +24,10 @@ Wszystkie moduły **tylko czytają** – niczego nie zmieniają w domenie ani na
 
 ## Sprawdź wszystko
 
+![Przykładowy raport – Sprawdź wszystko](docs/raport-wszystko.png)
+
+*Fragment przykładowego raportu (dane fikcyjne).*
+
 Przycisk nad zakładkami uruchamia po kolei: Audyt AD, Kondycję AD, Logowania adminów, Zasady grupy,
 Dziennik zdarzeń i Kontrolę stanowiska, a potem zapisuje jeden raport HTML w `OUTPUT\Wszystko` i otwiera go.
 Na początku raportu jest lista kontroli ze statusem **OK**, **BŁĄD** albo **POMINIĘTE**.
