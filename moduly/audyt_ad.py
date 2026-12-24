@@ -224,6 +224,8 @@ def polacz(domena, login="", haslo=""):
         cmd = win32com.client.Dispatch("ADODB.Command")
         cmd.ActiveConnection = conn
         cmd.Properties("Page Size").Value = 1000  # bez tego max 1000 wynikow
+        # "/" w nazwie OU jest poprawne w DN, ale w sciezce ADSI rozdziela serwer od DN
+        base = re.sub(r"(?<!\\)/", r"\\/", base)
         cmd.CommandText = "<LDAP://%s/%s>;%s;%s;%s" % (domena, base, filtr, ",".join(atrybuty), zakres)
         rs = cmd.Execute()
         rs = rs[0] if isinstance(rs, tuple) else rs  # (Recordset, RecordsAffected)
@@ -234,6 +236,30 @@ def polacz(domena, login="", haslo=""):
         return out
 
     return conn, q
+
+
+def lista_ou(domena, login="", haslo=""):
+    """DN wszystkich OU domeny w kolejnosci drzewa (nadrzedna przed podrzednymi)."""
+    conn, q = polacz(domena, login, haslo)
+    try:
+        wiersze = q(baza(domena), "(objectCategory=organizationalUnit)", ["distinguishedName"])
+    finally:
+        conn.Close()
+    return sorted((r["distinguishedName"] for r in wiersze),
+                  key=lambda dn: [c.split("=", 1)[-1].lower() for c in reversed(re.split(r"(?<!\\),", dn))])
+
+
+def blad_com(e):
+    """Czytelna tresc wyjatku ADSI (com_error chowa ja w excepinfo)."""
+    info = getattr(e, "excepinfo", None)
+    return info[2].strip() if info and info[2] else str(e)
+
+
+def normalizuj_ou(ou):
+    """'OU=a, DC=b' -> 'OU=a,DC=b'; spacji escapowanych w DN ('\\ ') nie rusza.
+    Recznie wpisane '\\/' (zapis z ADsPath) to w DN zwykle '/'."""
+    ou = re.sub(r"(?<!\\)\\/", "/", ou)
+    return re.sub(r"(?:(?<!\\)\s)*(?<!\\)([,=])\s*", r"\1", ou.strip())
 
 
 def pobierz(domena, login="", haslo="", ou=""):
@@ -574,7 +600,7 @@ def run(domena, out_dir, log, dni=90, dni_hasla=365, login="", haslo="", wylaczo
             "wynik ponizej 14 dni jest niedokladny.")
     wzorce = wczytaj_wykluczenia() if wzorce is None else wzorce
     # "OU=a, DC=b" przyjmuje sam AD, ale filtr kont po koncowce DN nic by wtedy nie znalazl
-    ou = re.sub(r"\s*(?<!\\)([,=])\s*", r"\1", ou.strip())
+    ou = normalizuj_ou(ou)
     log("Odczyt AD: %s%s ..." % (domena, " / " + ou if ou else ""))
     dane = (zrodlo or pobierz)(domena, login, haslo, ou)
     log("Sprawdzanie adresow w DNS ...")
@@ -614,15 +640,19 @@ def gui(root):
 
     f = ttk.Frame(root)
     f.pack(fill="x", **pad)
-    e = lambda var, w, r, c, **kw: ttk.Entry(f, textvariable=var, width=w, **kw).grid(
-        row=r, column=c, sticky="w", **pad)
+    def e(var, w, r, c, **kw):
+        pole = ttk.Entry(f, textvariable=var, width=w, **kw)
+        pole.grid(row=r, column=c, sticky="w", **pad)
+        return pole
     l = lambda txt, r, c: ttk.Label(f, text=txt).grid(row=r, column=c, sticky="w", **pad)
-    l("Domena:", 0, 0); e(v_dom, 28, 0, 1)
-    l("OU (opcjonalnie):", 0, 2); e(v_ou, 52, 0, 3)
-    l("Login (opcjonalnie):", 1, 0); e(v_login, 28, 1, 1)
-    l("Haslo:", 1, 2); e(v_haslo, 28, 1, 3, show="*")
+    l("Domena:", 0, 0); pole_dom = e(v_dom, 28, 0, 1)
+    l("OU (opcjonalnie):", 0, 2)
+    pole_ou = ttk.Combobox(f, textvariable=v_ou, width=60)
+    pole_ou.grid(row=0, column=3, sticky="w", **pad)
+    l("Login (opcjonalnie):", 1, 0); pole_login = e(v_login, 28, 1, 1)
+    l("Haslo:", 1, 2); pole_haslo = e(v_haslo, 28, 1, 3, show="*")
     ttk.Label(f, text="puste = jako zalogowany uzytkownik Windows; inaczej np. URZAD\\admin.  "
-              "OU np. OU=Urzad,DC=urzad,DC=local", foreground="gray").grid(
+              "OU: wybierz z listy albo wpisz; puste = cala domena", foreground="gray").grid(
         row=2, column=1, columnspan=3, sticky="w", padx=6)
     g = ttk.Frame(f)
     g.grid(row=3, column=0, columnspan=4, sticky="w")
@@ -702,6 +732,48 @@ def gui(root):
                          "# Jedna nazwa w linii, mozna uzyc * i ?, np.:\n# svc_*\n# SKANER-01\n")
         os.startfile(PLIK_WYKLUCZEN)
 
+    klucz_ou = [None]  # (domena, login, haslo), dla ktorych pobrano liste
+
+    def odswiez_ou(*_, ponow=False):
+        """Pobiera liste OU w tle, gdy zmienily sie dane logowania. Te same dane nie sa
+        ponawiane samoczynnie: kazda proba ze zlym haslem przybliza blokade konta."""
+        dom, login, haslo = v_dom.get().strip(), v_login.get().strip(), v_haslo.get()
+        klucz = (dom.lower(), login, haslo)
+        if klucz == klucz_ou[0] and not (ponow and not pole_ou["values"]):
+            return
+        klucz_ou[0] = klucz
+        pole_ou["values"] = ()
+        if "." not in dom or (login and not haslo):
+            return
+
+        def work():
+            try:
+                wynik = lista_ou(dom, login, haslo)
+                msg = "Lista OU: %d" % len(wynik) if wynik else (
+                    "Lista OU jest pusta (domena bez OU albo brak uprawnien) - OU mozna wpisac recznie.")
+            except Exception as ex:  # poza domena, zle haslo, brak sieci
+                wynik = []
+                msg = "Nie udalo sie pobrac listy OU (%s) - OU mozna wpisac recznie." % blad_com(ex)
+
+            def pokaz():
+                if klucz == klucz_ou[0]:  # spozniona odpowiedz dla starych danych - pomin
+                    pole_ou["values"] = wynik
+                    log(msg)
+            root.after(0, pokaz)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def rozwin_ou():
+        odswiez_ou()
+        if "." not in v_dom.get():
+            log("Lista OU: brak domeny (komputer poza domena?) - podaj domene albo wpisz OU recznie.")
+
+    pole_ou.configure(postcommand=rozwin_ou)
+    for pole in (pole_dom, pole_login, pole_haslo):
+        pole.bind("<FocusOut>", odswiez_ou)
+    pole_ou.bind("<FocusIn>", odswiez_ou)  # takze po zmianie danych w innej zakladce
+    root.after(500, odswiez_ou)
+
     def start():
         log_box.delete("1.0", "end")
         dom, ou = v_dom.get().strip(), v_ou.get().strip()
@@ -723,14 +795,13 @@ def gui(root):
                     dane.clear()
                     dane.update(wynik)
                     wypelnij()
+                    odswiez_ou(ponow=True)  # skan sie udal, wiec dane logowania sa dobre
                 root.after(0, pokaz)
             except PermissionError as e:
                 log("BLAD: nie mozna zapisac %s - zamknij ten plik w Excelu." % e.filename)
             except Exception as e:  # com_error, brak sieci, bledne haslo
-                info = getattr(e, "excepinfo", None)
-                e = info[2].strip() if info and info[2] else e
                 log("BLAD: nie udalo sie odczytac AD (%s). Czy komputer widzi kontroler "
-                    "domeny, login i haslo sa poprawne, a podane OU istnieje?" % (e,))
+                    "domeny, login i haslo sa poprawne, a podane OU istnieje?" % blad_com(e))
             finally:
                 root.after(0, lambda: btn.config(state="normal"))
 
@@ -774,6 +845,120 @@ def selftest():
     assert lokalny(datetime.datetime(2026, 1, 1, 12)) == lokalny(
         datetime.datetime(2026, 1, 1, 12, tzinfo=datetime.timezone.utc))
     assert wykluczony("SVC_Backup", ["svc_*"]) and not wykluczony("jnowak", ["svc_*"])
+
+    # lista OU: kolejnosc drzewa, polskie i specjalne znaki (DN z AD bez zmian), duza liczba
+    B = "DC=urzad,DC=local"
+    ou_ad = ["OU=Żółć i Gęś," + B, r"OU=Kadry\, Płace," + B, "OU=IT/Helpdesk," + B,
+             r"OU=A\+B \= \<C\>\; \"D\" \#," + B, "OU=Sekcja,OU=Urząd," + B, "OU=Urząd," + B,
+             "OU=Urząd 2," + B] + ["OU=U%04d,OU=Urząd,%s" % (i, B) for i in range(2500)]
+    zapytania = []
+
+    class Conn:
+        def Close(self):
+            zapytania.append("close")
+
+    def q_ou(base, filtr, atr, zakres="subtree"):
+        zapytania.append((base, filtr))
+        return [{"distinguishedName": x} for x in wyniki_ou]
+
+    stare = globals()["polacz"]
+    globals()["polacz"] = lambda *a: (Conn(), q_ou)
+    try:
+        wyniki_ou = ou_ad
+        lo = lista_ou("urzad.local")
+        assert sorted(lo) == sorted(ou_ad) and len(lo) == 2507
+        assert zapytania == [(B, "(objectCategory=organizationalUnit)"), "close"]  # bez kontenerow CN=
+        i = lo.index("OU=Urząd," + B)
+        assert lo[i + 1:i + 3] == ["OU=Sekcja,OU=Urząd," + B, "OU=U0000,OU=Urząd," + B], lo[i:i + 3]
+        assert lo.index("OU=Urząd 2," + B) > lo.index("OU=U2499,OU=Urząd," + B)
+        wyniki_ou = []
+        assert lista_ou("urzad.local") == []
+    finally:
+        globals()["polacz"] = stare
+    assert normalizuj_ou(" OU=Kadry\\, Płace , DC = urzad ") == "OU=Kadry\\, Płace,DC=urzad"
+    assert normalizuj_ou("OU=a\\ ,DC=b") == "OU=a\\ ,DC=b"  # spacja na koncu nazwy OU
+    assert all(normalizuj_ou(x) == x for x in ou_ad)
+    assert normalizuj_ou(r"OU=IT\/Helpdesk,DC=urzad") == "OU=IT/Helpdesk,DC=urzad"
+    assert blad_com(RuntimeError("x")) == "x"
+
+    # prawdziwe okno: lista OU w tle, bez ponawiania zlego hasla
+    import time
+    import tkinter as tk
+    from moduly import Karta
+
+    wywolania, bledy, stare = [], [], globals()["lista_ou"]
+
+    def sztuczna(dom, login, haslo):
+        wywolania.append((dom, login, haslo))
+        if haslo == "zle":
+            raise RuntimeError("zle haslo")
+        return ["OU=Żółć,DC=" + dom.split(".")[0]]
+
+    globals()["lista_ou"] = sztuczna
+    try:
+        okno = tk.Tk()
+        karta = Karta(okno)
+        karta.pack(fill="both", expand=True)
+        for var, w in zip(pola_ad(karta), ("t.local", "", "")):
+            var.set(w)
+        gui(karta)
+
+        def wszystkie(w):
+            yield w
+            for c in w.winfo_children():
+                yield from wszystkie(c)
+
+        wid = list(wszystkie(karta))
+        pole = next(w for w in wid if w.winfo_class() == "TCombobox")
+        logi = next(w for w in wid if w.winfo_class() == "Text")
+        v_dom, v_login, v_haslo = pola_ad(karta)
+
+        def czekaj(warunek):
+            koniec = time.time() + 10
+            while not warunek() and time.time() < koniec:
+                yield
+            assert warunek(), (wywolania, logi.get("1.0", "end"))
+
+        def zmien(var, wartosc):
+            var.set(wartosc)
+            pole.event_generate("<FocusIn>")
+
+        def kroki():
+            yield from czekaj(lambda: pole["values"])  # domena znana od startu
+            pole.set("OU=reczne,DC=t")
+            zmien(v_dom, "t.local")
+            assert len(wywolania) == 1
+            zmien(v_dom, "inna.local")
+            yield from czekaj(lambda: pole["values"] == ("OU=Żółć,DC=inna",))
+            assert pole.get() == "OU=reczne,DC=t"  # wpisanego tekstu nie ruszamy
+            zmien(v_login, "T\\admin")  # bez hasla: zadnej proby logowania
+            assert len(wywolania) == 2 and not pole["values"]
+            zmien(v_haslo, "zle")
+            yield from czekaj(lambda: "Nie udalo sie pobrac listy OU (zle haslo)" in logi.get("1.0", "end"))
+            zmien(v_haslo, "zle")
+            assert len(wywolania) == 3 and str(pole.cget("state")) == "normal"
+            zmien(v_dom, "")
+            pole.tk.eval(str(pole.cget("postcommand")))
+            yield from czekaj(lambda: "brak domeny" in logi.get("1.0", "end"))
+            assert len(wywolania) == 3
+
+        gen = kroki()
+
+        def dalej():
+            try:
+                next(gen)
+                okno.after(30, dalej)
+            except StopIteration:
+                okno.destroy()
+            except BaseException as e:
+                bledy.append(e)
+                okno.destroy()
+
+        okno.after(100, dalej)
+        okno.mainloop()
+    finally:
+        globals()["lista_ou"] = stare
+    assert not bledy, bledy
 
     # koniec wsparcia
     kw = koniec_wsparcia
