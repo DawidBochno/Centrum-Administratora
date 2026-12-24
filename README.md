@@ -61,6 +61,8 @@ W każdej zakładce przycisk **Zapisz raport HTML…** zapisuje we wskazanym mie
 **Sprawdź** przy pustych polach bada bieżącą domenę kontem zalogowanego użytkownika. Dla każdego
 kontrolera: nazwa w DNS, porty 53/88/135/389/445, odczyt LDAP, różnica zegara (próg 5 min),
 udziały SYSVOL i NETLOGON oraz replikacja przychodząca (błąd lub brak sukcesu od 24 h = UWAGA).
+Sprawdzana jest też **wersja systemu** kontrolera: UWAGA, gdy wsparcie Microsoft się skończyło albo skończy
+się w ciągu roku (płatne aktualizacje ESU nie są uwzględniane).
 Nie wymaga RSAT, niczego nie naprawia i nie wymusza replikacji. Wynik trafia do `OUTPUT\Kondycja AD\`.
 Udziały są sprawdzane kontem Windows, także gdy podano inny login.
 
