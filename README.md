@@ -22,6 +22,15 @@ Wszystkie moduły **tylko czytają** – niczego nie zmieniają w domenie ani na
 | **Inwentaryzacja** | sprzęt, system i programy, zestawienie wielu komputerów | [inwentaryzacja.md](docs/inwentaryzacja.md) |
 | **Certyfikaty SSL** | daty ważności certyfikatów serwerów | [certyfikaty-ssl.md](docs/certyfikaty-ssl.md) |
 
+## Sprawdź wszystko
+
+Przycisk nad zakładkami uruchamia po kolei: Audyt AD, Kondycję AD, Logowania adminów, Zasady grupy,
+Dziennik zdarzeń i Kontrolę stanowiska, a potem zapisuje jeden raport HTML w `OUTPUT\Wszystko` i otwiera go.
+Na początku raportu jest lista kontroli ze statusem **OK**, **BŁĄD** albo **POMINIĘTE**.
+
+Bez domeny wykonują się tylko dwie kontrole tego komputera. Po pierwszym błędzie w kontroli AD pozostałe
+kontrole AD są pomijane, żeby błędne hasło nie zablokowało konta.
+
 ## Instalacja
 
 1. Zainstaluj [Pythona](https://www.python.org/downloads/windows/) 3.11 lub nowszego

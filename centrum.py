@@ -16,7 +16,7 @@ import sys
 from unittest import mock
 
 import aktualizacja
-from moduly import Karta, domena, pola_ad, audyt_ad, certyfikaty, gpo, inwentaryzacja, kondycja, logowania, raport, stanowisko, uzytkownicy, weryfikacja, zdarzenia
+from moduly import Karta, domena, pola_ad, audyt_ad, certyfikaty, gpo, inwentaryzacja, kondycja, logowania, raport, stanowisko, uzytkownicy, weryfikacja, wszystko, zdarzenia
 
 REPO = "DawidBochno/Centrum-Administratora"
 MODULY = (  # nazwa w wierszu polecen, napis zakladki, modul
@@ -70,7 +70,6 @@ def buduj():
     styl.configure("Moduly.TNotebook.Tab", padding=(px(5), px(6)), font=("Segoe UI", 9))
 
     nb = ttk.Notebook(root, style="Moduly.TNotebook")
-    nb.pack(fill="both", expand=True, padx=4, pady=4)
     karty = []
     for nazwa, napis, modul in MODULY:
         karta = Karta(nb, padding=4)
@@ -78,6 +77,9 @@ def buduj():
         ttk.Label(karta, text=OPISY[nazwa], foreground="#44506a").pack(anchor="w", padx=8, pady=(2, 4))
         modul.gui(karta)
         karty.append(karta)
+
+    wszystko.pasek(root, {napis: k for (_, napis, _), k in zip(MODULY, karty)}).pack(fill="x", pady=(4, 0))
+    nb.pack(fill="both", expand=True, padx=4, pady=4)
 
     def enter(zdarzenie):
         karta = root.nametowidget(nb.select())
@@ -102,6 +104,8 @@ def selftest_okno():
         nb.select(karta)
         root.update()
         assert len(karta.winfo_children()) > 2, "pusta zakladka"
+    for napis, tekst, _ in wszystko.KONTROLE:  # zmiana napisu na przycisku nie moze zepsuc "Sprawdz wszystko"
+        wszystko.przycisk(karty[[n for _, n, _ in MODULY].index(napis)], tekst)
     root.destroy()
     assert not bledy, bledy
     print("Okno: OK (%d zakladek)" % len(karty))
@@ -110,6 +114,7 @@ def selftest_okno():
 def selftest():
     aktualizacja.selftest()
     raport.selftest()
+    wszystko.selftest()
     for _, napis, modul in MODULY:
         print("=== %s ===" % napis)
         modul.selftest()
