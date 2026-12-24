@@ -3,7 +3,9 @@
 Jedno okno na codzienne zadania administratora Windows i Active Directory.
 Wszystkie moduły **tylko czytają** – niczego nie zmieniają w domenie ani na komputerze.
 
-![Okno programu](docs/okno.png)
+![Okno programu – zakładka Kondycja AD](docs/okno.png)
+
+*Zakładka Kondycja AD, dane przykładowe (fikcyjne).*
 
 ## Moduły
 
@@ -73,6 +75,8 @@ Wymagania: konto z prawem czytania dziennika Security na kontrolerach (Domain Ad
 Readers), a z innego komputera także reguła zapory „Zdalne zarządzanie dziennikiem zdarzeń” na DC.
 
 ## Weryfikacja logowań
+
+![Weryfikacja logowań](docs/weryfikacja.png)
 
 Wpisz **login** (albo nazwisko) oraz datę `DD.MM.RRRR` w polu **Od**; puste **Do** oznacza jeden dzień,
 a podany dzień końcowy liczy się w całości. Godziny są w czasie komputera, na którym działa program.
