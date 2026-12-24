@@ -32,7 +32,8 @@ try {
     if ($env:CA_LOGIN) { $argumenty += $env:CA_LOGIN; $argumenty += $env:CA_HASLO }
     $ctx = New-Object "$typ.DirectoryContext" -ArgumentList $argumenty
     $domena = [System.DirectoryServices.ActiveDirectory.Domain]::GetDomain($ctx)
-    $dcs = @(foreach ($dc in $domena.DomainControllers) {
+    # getter jako metoda: przez wlasciwosc PowerShell polyka blad i oddaje pusta liste
+    $dcs = @(foreach ($dc in $domena.get_DomainControllers()) {
         $n = $dc.Name
         $w = @{ nazwa = $n; lokacja = $null; ip = $null; system = $null; gc = $null; porty = @{}; partnerzy = @() }
         try { $w.lokacja = $dc.SiteName } catch {}
@@ -191,7 +192,8 @@ def run(out_dir, log, zrodlo=None, teraz=None):
     log("Sprawdzanie kontrolerow domeny ...")
     f = (zrodlo or zbierz)()
     if f.get("blad"):
-        raise RuntimeError("Nie mozna polaczyc z domena: %s" % f["blad"])
+        raise RuntimeError("Nie mozna polaczyc z domena: %s"
+                           " Zaloguj sie na konto domenowe albo wpisz login i haslo." % f["blad"])
     teraz = teraz or datetime.datetime.now()
     wiersze = analizuj(f, teraz)
     if not wiersze:
@@ -347,6 +349,7 @@ def selftest():
         else:
             raise AssertionError(zle)
 
+    assert "get_DomainControllers()" in SKRYPT_PS  # inaczej brak uprawnien = "brak kontrolerow"
     # prawdziwy skrypt: w domenie lista kontrolerow, poza domena czytelny blad
     if sys.platform == "win32":
         f = zbierz()
