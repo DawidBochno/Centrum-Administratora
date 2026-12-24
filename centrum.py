@@ -64,10 +64,10 @@ def buduj():
     px = lambda n: int(n * skala)
     root.geometry("%dx%d" % (min(px(1200), root.winfo_screenwidth() - 40),
                              min(px(780), root.winfo_screenheight() - 80)))
-    root.minsize(px(900), px(560))
+    root.minsize(min(px(1060), root.winfo_screenwidth() - 40), px(560))  # wezej ucina nazwy zakladek
     styl = ttk.Style()
     styl.configure("Treeview", rowheight=px(22))
-    styl.configure("Moduly.TNotebook.Tab", padding=(px(14), px(6)), font=("Segoe UI", 10))
+    styl.configure("Moduly.TNotebook.Tab", padding=(px(5), px(6)), font=("Segoe UI", 9))
 
     nb = ttk.Notebook(root, style="Moduly.TNotebook")
     nb.pack(fill="both", expand=True, padx=4, pady=4)
