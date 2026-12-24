@@ -42,6 +42,8 @@ kontrole AD są pomijane, żeby błędne hasło nie zablokowało konta.
 Domena jest wykrywana sama (z konta użytkownika albo komputera). Domenę, login i hasło wpisuje się
 raz – są wspólne dla zakładek AD. Na komputerze spoza domeny trzeba je podać ręcznie.
 
+Po najechaniu myszą na przycisk pojawia się opis, co on robi.
+
 Przy każdym uruchomieniu program pyta o tryb: **Produkcyjny (bezpieczny)** bez aktualizacji albo
 **Standardowy (z aktualizacjami)**. Wdrożenie w instytucji i potrzebne uprawnienia: [INSTYTUCJA.md](docs/INSTYTUCJA.md).
 

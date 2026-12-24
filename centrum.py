@@ -16,7 +16,7 @@ import sys
 from unittest import mock
 
 import aktualizacja
-from moduly import Karta, domena, pola_ad, audyt_ad, certyfikaty, gpo, inwentaryzacja, kondycja, logowania, raport, stanowisko, tryb, uzytkownicy, weryfikacja, wszystko, zdarzenia
+from moduly import Karta, domena, pola_ad, audyt_ad, certyfikaty, dymki, gpo, inwentaryzacja, kondycja, logowania, raport, stanowisko, tryb, uzytkownicy, weryfikacja, wszystko, zdarzenia
 
 REPO = "DawidBochno/Centrum-Administratora"
 MODULY = (  # nazwa w wierszu polecen, napis zakladki, modul
@@ -78,7 +78,11 @@ def buduj():
         modul.gui(karta)
         karty.append(karta)
 
-    wszystko.pasek(root, {napis: k for (_, napis, _), k in zip(MODULY, karty)}).pack(fill="x", pady=(4, 0))
+    gora = wszystko.pasek(root, {napis: k for (_, napis, _), k in zip(MODULY, karty)})
+    gora.pack(fill="x", pady=(4, 0))
+    root.bez_opisu = dymki.dodaj("", gora)
+    for (_, napis, _), k in zip(MODULY, karty):
+        root.bez_opisu += dymki.dodaj(napis, k)
     nb.pack(fill="both", expand=True, padx=4, pady=4)
 
     def enter(zdarzenie):
@@ -106,6 +110,19 @@ def selftest_okno():
         assert len(karta.winfo_children()) > 2, "pusta zakladka"
     for napis, tekst, _ in wszystko.KONTROLE:  # zmiana napisu na przycisku nie moze zepsuc "Sprawdz wszystko"
         wszystko.przycisk(karty[[n for _, n, _ in MODULY].index(napis)], tekst)
+    assert not root.bez_opisu, "przyciski bez opisu w dymki.py: %s" % root.bez_opisu
+    # dymek pokazuje sie po najechaniu i znika po odjechaniu
+    nb.select(karty[1])
+    root.update()
+    b = wszystko.przycisk(karty[1], "Sprawdź")
+    b.event_generate("<Enter>")
+    root.after(700, root.quit)
+    root.mainloop()
+    okna = lambda: [w for w in b.winfo_children() if w.winfo_class() == "Toplevel"]
+    assert okna() and "kontroler" in okna()[0].winfo_children()[0].cget("text")
+    b.event_generate("<Leave>")
+    root.update()
+    assert not okna()
     root.destroy()
     assert not bledy, bledy
     print("Okno: OK (%d zakladek)" % len(karty))
