@@ -22,6 +22,15 @@ Wszystkie moduły **tylko czytają** – niczego nie zmieniają w domenie ani na
 | **Inwentaryzacja** | sprzęt, system i programy, zestawienie wielu komputerów | [inwentaryzacja.md](docs/inwentaryzacja.md) |
 | **Certyfikaty SSL** | daty ważności certyfikatów serwerów | [certyfikaty-ssl.md](docs/certyfikaty-ssl.md) |
 
+## Plik EXE (bez Pythona na komputerze docelowym)
+
+Dwuklik w `zbuduj_exe.bat` tworzy `OUTPUT\Centrum-Administratora-exe.zip`: jeden plik
+`CentrumAdministratora.exe` (ok. 15 MB), `NIE_AKTUALIZUJ` i instrukcję dla instytucji.
+Python 3.11+ i PyInstaller są potrzebne tylko na komputerze, na którym budujesz.
+
+Plik nie jest podpisany, więc antywirus może go blokować. Nie aktualizuje się sam – po zmianach
+zbuduj go ponownie.
+
 ## Sprawdź wszystko
 
 ![Przykładowy raport – Sprawdź wszystko](docs/raport-wszystko.png)
