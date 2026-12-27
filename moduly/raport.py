@@ -41,6 +41,21 @@ def tabele(widget, nazwa=""):
     return wynik
 
 
+def kopiuj(zdarzenie):
+    """Ctrl+C w tabeli: zaznaczone wiersze do schowka, kolumny rozdzielone tabulatorem (wklejaja sie do Excela)."""
+    t = zdarzenie.widget
+
+    def pole(v):
+        v = " ".join(str(v).split("\t")).replace("\r", " ").replace("\n", " ")
+        # nazwa konta z dziennika moze udawac formule po wklejeniu do Excela
+        return "'" + v if v[:1] in ("=", "+", "@") or (v[:1] == "-" and len(v) > 1 and not v[1].isdigit()) else v
+
+    wiersze = ["\t".join(pole(t.set(i, k)) for k in t["columns"]) for i in t.selection()]
+    if wiersze:  # puste zaznaczenie nie kasuje schowka
+        t.clipboard_clear()
+        t.clipboard_append("\n".join(wiersze))
+
+
 def buduj_html(tytul, lista, teraz=None):
     e = lambda x: html.escape(str(x))
     czesci = []
@@ -107,6 +122,19 @@ def selftest():
     lista = tabele(karta)
     assert lista == [("Konta", ["Login", "Ocena"],
                       [(["007 =<b>", "UWAGA"], "#FFD7D7"), (["Żółć {x} \\", "OK"], "")])], lista
+    class Z:
+        widget = t
+    root.clipboard_clear()
+    root.clipboard_append("bez zmian")
+    kopiuj(Z)  # nic nie zaznaczone
+    assert root.clipboard_get() == "bez zmian"
+    t.insert("", "end", values=("=cmd|x", "-a\tb\nc"))
+    t.insert("", "end", values=("-5", "-"))
+    t.selection_set(t.get_children()[1:])
+    kopiuj(Z)
+    assert root.clipboard_get() == "Żółć {x} \\\tOK\n'=cmd|x\t'-a b c\n-5\t-", repr(root.clipboard_get())
+    t.delete(*t.get_children()[2:])
+
     s = buduj_html("Audyt <AD>", lista)
     assert "007 =&lt;b&gt;" in s and "<b>" not in s and "Audyt &lt;AD&gt;" in s
     assert 'style="background:#FFD7D7"' in s and "OK: 1, UWAGA: 1" in s and "Pozycji: 2" in s

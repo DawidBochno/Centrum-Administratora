@@ -44,6 +44,11 @@ Na początku raportu jest lista kontroli ze statusem **OK**, **BŁĄD** albo **P
 Bez domeny wykonują się tylko dwie kontrole tego komputera. Po pierwszym błędzie w kontroli AD pozostałe
 kontrole AD są pomijane, żeby błędne hasło nie zablokowało konta.
 
+## Kopiowanie z tabel
+
+Zaznacz wiersze (klik, z **Shift** lub **Ctrl** kilka) i naciśnij **Ctrl+C** – wkleją się do Excela albo do zgłoszenia.
+W tabelach z pojedynczym wyborem (Użytkownicy, Dziennik zdarzeń) kopiuje się jeden wiersz.
+
 ## Instalacja
 
 1. Zainstaluj [Pythona](https://www.python.org/downloads/windows/) 3.11 lub nowszego
