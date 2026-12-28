@@ -3,6 +3,7 @@ import collections
 import datetime
 import html
 import os
+import re
 from tkinter import ttk
 
 HTML = """<!doctype html>
@@ -48,7 +49,7 @@ def kopiuj(zdarzenie):
     def pole(v):
         v = " ".join(str(v).split("\t")).replace("\r", " ").replace("\n", " ")
         # nazwa konta z dziennika moze udawac formule po wklejeniu do Excela
-        return "'" + v if v[:1] in ("=", "+", "@") or (v[:1] == "-" and len(v) > 1 and not v[1].isdigit()) else v
+        return "'" + v if v[:1] in ("=", "+", "@", '"') or (v[:1] == "-" and not re.fullmatch("-[0-9 ,.]*", v)) else v
 
     wiersze = ["\t".join(pole(t.set(i, k)) for k in t["columns"]) for i in t.selection()]
     if wiersze:  # puste zaznaczenie nie kasuje schowka
@@ -129,10 +130,11 @@ def selftest():
     kopiuj(Z)  # nic nie zaznaczone
     assert root.clipboard_get() == "bez zmian"
     t.insert("", "end", values=("=cmd|x", "-a\tb\nc"))
-    t.insert("", "end", values=("-5", "-"))
+    t.insert("", "end", values=("-5,5", "-"))
+    t.insert("", "end", values=('"a', "-2+3+cmd"))
     t.selection_set(t.get_children()[1:])
     kopiuj(Z)
-    assert root.clipboard_get() == "Żółć {x} \\\tOK\n'=cmd|x\t'-a b c\n-5\t-", repr(root.clipboard_get())
+    assert root.clipboard_get() == "Żółć {x} \\\tOK\n'=cmd|x\t'-a b c\n-5,5\t-\n'\"a\t'-2+3+cmd", repr(root.clipboard_get())
     t.delete(*t.get_children()[2:])
 
     s = buduj_html("Audyt <AD>", lista)
