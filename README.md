@@ -48,6 +48,8 @@ kontrole AD są pomijane, żeby błędne hasło nie zablokowało konta.
 
 Zaznacz wiersze (klik, z **Shift** lub **Ctrl** kilka) i naciśnij **Ctrl+C** – wkleją się do Excela albo do zgłoszenia.
 W tabelach z pojedynczym wyborem (Użytkownicy, Dziennik zdarzeń) kopiuje się jeden wiersz.
+Tekst zaczynający się jak formuła (np. `=…`, `+48 …`) dostaje na początku widoczny apostrof, żeby Excel go nie obliczył.
+Excel przy wklejaniu gubi zera na początku liczb (`007` → `7`); aby je zachować, ustaw kolumny jako „Tekst” przed wklejeniem.
 
 ## Instalacja
 
