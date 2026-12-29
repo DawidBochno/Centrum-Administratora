@@ -91,6 +91,8 @@ def buduj():
             karta.enter(zdarzenie)
 
     root.bind("<Return>", enter)
+    for klawisz in ("<Control-c>", "<Control-C>"):  # takze przy wlaczonym CapsLock
+        root.bind_class("Treeview", klawisz, raport.kopiuj)
     return root, nb, karty
 
 
@@ -123,6 +125,16 @@ def selftest_okno():
     b.event_generate("<Leave>")
     root.update()
     assert not okna()
+    # Ctrl+C na zaznaczonym wierszu tabeli trafia do schowka
+    nb.select(karty[1])
+    t = next(w for w in wszystko.widgety(karty[1]) if w.winfo_class() == "Treeview")
+    wiersz = t.insert("", "end", values=("dc1",))
+    t.selection_set(wiersz)
+    t.focus_force()
+    root.update()
+    t.event_generate("<Control-c>")
+    root.update()
+    assert root.clipboard_get().startswith("dc1"), repr(root.clipboard_get())
     root.destroy()
     assert not bledy, bledy
     print("Okno: OK (%d zakladek)" % len(karty))
